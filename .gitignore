@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+.agents/

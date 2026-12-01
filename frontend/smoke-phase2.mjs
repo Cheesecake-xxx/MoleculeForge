@@ -1,0 +1,35 @@
+import {chromium,expect} from '@playwright/test';
+import {mkdirSync} from 'node:fs';
+const browser=await chromium.launch({channel:'msedge',headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage({viewport:{width:1512,height:1100}});const errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+try{
+ await page.goto('http://127.0.0.1:8000',{waitUntil:'networkidle'});
+ await expect(page.getByRole('button',{name:'解释 AI 预测'})).toBeEnabled({timeout:60000});
+ await page.getByRole('button',{name:'阿司匹林 Aspirin'}).click();
+ await expect(page.getByRole('button',{name:'解释 AI 预测'})).toBeEnabled();
+ await page.getByRole('button',{name:'解释 AI 预测'}).click();
+ await expect(page.locator('.attribution-image')).toBeVisible({timeout:30000});
+ await expect(page.locator('.atom-scores>div')).toHaveCount(13);
+ await page.getByRole('button',{name:'关闭解释模式'}).click();
+ await expect(page.locator('.attribution-image')).toHaveCount(0);
+ await page.getByRole('button',{name:'开启解释模式'}).click();
+ await expect(page.locator('.domain-hint strong')).toBeVisible();
+ await page.getByRole('button',{name:'开始 AI 优化'}).click();
+ await expect(page.locator('.candidate-card').first()).toBeVisible({timeout:30000});
+ await expect(page.getByRole('button',{name:'开始 AI 优化'})).toBeEnabled();
+ console.log('SEARCH',await page.locator('.search-summary').innerText());
+ mkdirSync('../artifacts',{recursive:true});await page.screenshot({path:'../artifacts/phase2-insights.png',fullPage:true});
+ const source=await page.locator('#smiles').inputValue();
+ await page.getByRole('button',{name:'载入候选并比较'}).first().click();
+ await expect(page.locator('.mol-view canvas')).toBeVisible();
+ await expect(page.locator('.history-items button')).toHaveCount(2);
+ await expect(page.locator('.history-items button.active')).toContainText('AI 候选');
+ expect(await page.locator('#smiles').inputValue()).not.toBe(source);
+ await expect(page.locator('.comparison-table')).not.toContainText('—');
+ await page.getByRole('button',{name:'解释 AI 预测'}).click();
+ await expect(page.locator('.attribution-image')).toBeVisible();
+ await page.screenshot({path:'../artifacts/phase2-candidate.png',fullPage:true});
+ expect(errors).toEqual([]);
+ console.log('PASS: true IG → toggle → training similarity → optimization → candidate → 3D → source comparison → candidate attribution');
+}finally{await browser.close()}
